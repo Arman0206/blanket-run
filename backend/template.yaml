@@ -36,6 +36,11 @@ Resources:
     Type: AWS::Serverless::Api
     Properties:
       StageName: dev
+      MethodSettings:
+        - ResourcePath: "/*"
+          HttpMethod: "*"
+          ThrottlingRateLimit: 5
+          ThrottlingBurstLimit: 10
       Cors:
         AllowOrigin: "'*'"
         AllowHeaders: "'Content-Type,Authorization'"
