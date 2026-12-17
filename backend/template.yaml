@@ -1,0 +1,53 @@
+﻿AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: Blanket Run API - Claim and Cancel with DynamoDB
+
+Globals:
+  Function:
+    Runtime: nodejs20.x
+    Architectures:
+      - x86_64
+    Timeout: 10
+    MemorySize: 256
+    Environment:
+      Variables:
+        STOCK_TABLE: Stock
+        REQUESTS_TABLE: Requests
+        CLAIMS_TABLE: Claims
+        DDB_ENDPOINT: http://172.17.0.2:8000
+
+Resources:
+  BlanketRunApi:
+    Type: AWS::Serverless::Api
+    Properties:
+      StageName: dev
+      Cors:
+        AllowOrigin: "'*'"
+        AllowHeaders: "'Content-Type,Authorization'"
+        AllowMethods: "'GET,POST,OPTIONS'"
+
+  ClaimFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: src/
+      Handler: claim.handler
+      Events:
+        ClaimRoute:
+          Type: Api
+          Properties:
+            RestApiId: !Ref BlanketRunApi
+            Path: /claims
+            Method: POST
+
+  CancelFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: src/
+      Handler: cancel.handler
+      Events:
+        CancelRoute:
+          Type: Api
+          Properties:
+            RestApiId: !Ref BlanketRunApi
+            Path: /claims/{id}/cancel
+            Method: POST
