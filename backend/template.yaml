@@ -1,6 +1,6 @@
 ﻿AWSTemplateFormatVersion: '2010-09-09'
 Transform: AWS::Serverless-2016-10-31
-Description: Blanket Run API - Claim and Cancel with DynamoDB
+Description: Blanket Run API - Claims, Cancellations, Stock, and Requests with DynamoDB
 
 Globals:
   Function:
@@ -11,12 +11,26 @@ Globals:
     MemorySize: 256
     Environment:
       Variables:
-        STOCK_TABLE: Stock
-        REQUESTS_TABLE: Requests
-        CLAIMS_TABLE: Claims
-        DDB_ENDPOINT: http://172.17.0.2:8000
+        STOCK_TABLE: !Ref StockTable
+        REQUESTS_TABLE: !Ref RequestsTable
+        CLAIMS_TABLE: !Ref ClaimsTable
 
 Resources:
+  StockTable:
+    Type: AWS::Serverless::SimpleTable
+    Properties:
+      PrimaryKey: { Name: stockId, Type: String }
+
+  RequestsTable:
+    Type: AWS::Serverless::SimpleTable
+    Properties:
+      PrimaryKey: { Name: requestId, Type: String }
+
+  ClaimsTable:
+    Type: AWS::Serverless::SimpleTable
+    Properties:
+      PrimaryKey: { Name: claimId, Type: String }
+
   BlanketRunApi:
     Type: AWS::Serverless::Api
     Properties:
@@ -26,11 +40,49 @@ Resources:
         AllowHeaders: "'Content-Type,Authorization'"
         AllowMethods: "'GET,POST,OPTIONS'"
 
+  GetStockFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: src/
+      Handler: getStock.handler
+      Policies:
+        - DynamoDBCrudPolicy: { TableName: !Ref StockTable }
+        - DynamoDBCrudPolicy: { TableName: !Ref RequestsTable }
+        - DynamoDBCrudPolicy: { TableName: !Ref ClaimsTable }
+      Events:
+        GetStockRoute:
+          Type: Api
+          Properties:
+            RestApiId: !Ref BlanketRunApi
+            Path: /stock
+            Method: GET
+
+  GetRequestsFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: src/
+      Handler: getRequests.handler
+      Policies:
+        - DynamoDBCrudPolicy: { TableName: !Ref StockTable }
+        - DynamoDBCrudPolicy: { TableName: !Ref RequestsTable }
+        - DynamoDBCrudPolicy: { TableName: !Ref ClaimsTable }
+      Events:
+        GetRequestsRoute:
+          Type: Api
+          Properties:
+            RestApiId: !Ref BlanketRunApi
+            Path: /requests
+            Method: GET
+
   ClaimFunction:
     Type: AWS::Serverless::Function
     Properties:
       CodeUri: src/
       Handler: claim.handler
+      Policies:
+        - DynamoDBCrudPolicy: { TableName: !Ref StockTable }
+        - DynamoDBCrudPolicy: { TableName: !Ref RequestsTable }
+        - DynamoDBCrudPolicy: { TableName: !Ref ClaimsTable }
       Events:
         ClaimRoute:
           Type: Api
@@ -44,6 +96,10 @@ Resources:
     Properties:
       CodeUri: src/
       Handler: cancel.handler
+      Policies:
+        - DynamoDBCrudPolicy: { TableName: !Ref StockTable }
+        - DynamoDBCrudPolicy: { TableName: !Ref RequestsTable }
+        - DynamoDBCrudPolicy: { TableName: !Ref ClaimsTable }
       Events:
         CancelRoute:
           Type: Api
