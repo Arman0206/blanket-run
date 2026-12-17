@@ -37,10 +37,7 @@ export async function handler(event) {
 
   try {
     const existing = await ddb.send(
-      new GetCommand({
-        TableName: CLAIMS_TABLE,
-        Key: { claimId },
-      })
+      new GetCommand({ TableName: CLAIMS_TABLE, Key: { claimId } })
     );
 
     if (!existing.Item) {
@@ -52,7 +49,6 @@ export async function handler(event) {
       return json(409, { error: `Claim ${claimId} is not active (current status: ${claim.status})` });
     }
 
-    const restoreQty = Number(claim.qty);
     await ddb.send(
       new TransactWriteCommand({
         TransactItems: [
@@ -62,9 +58,7 @@ export async function handler(event) {
               Key: { claimId },
               UpdateExpression: "SET #status = :cancelled, cancelledAt = :cancelledAt",
               ConditionExpression: "#status = :active",
-              ExpressionAttributeNames: {
-                "#status": "status",
-              },
+              ExpressionAttributeNames: { "#status": "status" },
               ExpressionAttributeValues: {
                 ":cancelled": "cancelled",
                 ":active": "active",
@@ -78,22 +72,19 @@ export async function handler(event) {
               Key: { stockId: claim.stockId },
               UpdateExpression: "SET available = available + :qty",
               ConditionExpression: "attribute_exists(stockId)",
-              ExpressionAttributeValues: {
-                ":qty": restoreQty,
-              },
+              ExpressionAttributeValues: { ":qty": Number(claim.qty) },
             },
           },
           {
             Update: {
               TableName: REQUESTS_TABLE,
               Key: { requestId: claim.requestId },
-              UpdateExpression: "SET #status = :open REMOVE claimedBy, claimId",
+              UpdateExpression: "SET #status = :open, lastCancelled = :info REMOVE claimedBy, claimId",
               ConditionExpression: "attribute_exists(requestId)",
-              ExpressionAttributeNames: {
-                "#status": "status",
-              },
+              ExpressionAttributeNames: { "#status": "status" },
               ExpressionAttributeValues: {
                 ":open": "open",
+                ":info": { stockId: claim.stockId, volunteer: claim.volunteer },
               },
             },
           },

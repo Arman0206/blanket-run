@@ -18,6 +18,6 @@ export async function matchRequest(requestId) {
     callback: () => JSON.stringify({ ...request, area: shelters[request.shelterId] }) });
 
   const agent = new Agent({ model, printer: false, tools: [getStock, getRequest],
-    systemPrompt: 'Pick one stock with the same item and enough quantity, preferring the same area. Reply only with JSON: {"stockId":string|null,"reason":string}' });
+       systemPrompt: 'Pick one stock with the same item and enough quantity, preferring the same area. If the request has lastCancelled, this is a re-plan: say in the reason that the earlier pickup was cancelled and why you chose this stock now. Do not invent why it was cancelled. Reply only with JSON: {"stockId":string|null,"reason":string}' });
   return validateMatch(toJson(await agent.invoke(`Match request ${requestId}`)), request, stock);
 }
