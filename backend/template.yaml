@@ -1,19 +1,20 @@
 ﻿AWSTemplateFormatVersion: '2010-09-09'
 Transform: AWS::Serverless-2016-10-31
-Description: Blanket Run API - Claims, Cancellations, Stock, and Requests with DynamoDB
+Description: Blanket Run API - Claims, Cancellations, Stock, Requests, and AI Matching
 
 Globals:
   Function:
     Runtime: nodejs20.x
     Architectures:
       - x86_64
-    Timeout: 10
+    Timeout: 30
     MemorySize: 256
     Environment:
       Variables:
         STOCK_TABLE: !Ref StockTable
         REQUESTS_TABLE: !Ref RequestsTable
         CLAIMS_TABLE: !Ref ClaimsTable
+        MODEL_ID: amazon.nova-lite-v1:0
 
 Resources:
   StockTable:
@@ -73,6 +74,55 @@ Resources:
             RestApiId: !Ref BlanketRunApi
             Path: /requests
             Method: GET
+
+  CreateRequestFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: src/
+      Handler: createRequest.handler
+      Timeout: 30
+      Policies:
+        - DynamoDBCrudPolicy: { TableName: !Ref RequestsTable }
+        - Statement:
+            - Effect: Allow
+              Action:
+                - bedrock:InvokeModel
+                - bedrock:InvokeModelWithResponseStream
+                - bedrock:Converse
+                - bedrock:ConverseStream
+              Resource: "*"
+      Events:
+        CreateRequestRoute:
+          Type: Api
+          Properties:
+            RestApiId: !Ref BlanketRunApi
+            Path: /requests
+            Method: POST
+
+  MatchRequestFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: src/
+      Handler: matchRequest.handler
+      Timeout: 30
+      Policies:
+        - DynamoDBCrudPolicy: { TableName: !Ref StockTable }
+        - DynamoDBCrudPolicy: { TableName: !Ref RequestsTable }
+        - Statement:
+            - Effect: Allow
+              Action:
+                - bedrock:InvokeModel
+                - bedrock:InvokeModelWithResponseStream
+                - bedrock:Converse
+                - bedrock:ConverseStream
+              Resource: "*"
+      Events:
+        MatchRequestRoute:
+          Type: Api
+          Properties:
+            RestApiId: !Ref BlanketRunApi
+            Path: /requests/{id}/match
+            Method: POST
 
   ClaimFunction:
     Type: AWS::Serverless::Function
