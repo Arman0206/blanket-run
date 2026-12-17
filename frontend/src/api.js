@@ -28,6 +28,27 @@ async function requestJson(path, options = {}) {
   return data;
 }
 
+export function listStock() {
+  return requestJson("/stock", { method: "GET" });
+}
+
+export function listRequests() {
+  return requestJson("/requests", { method: "GET" });
+}
+
+export function createRequest(payload) {
+  return requestJson("/requests", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function matchRequest(requestId) {
+  return requestJson(`/requests/${encodeURIComponent(requestId)}/match`, {
+    method: "POST",
+  });
+}
+
 export function createClaim(payload) {
   return requestJson("/claims", {
     method: "POST",
