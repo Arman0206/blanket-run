@@ -1,19 +1,12 @@
 ﻿import crypto from "node:crypto";
 import { DynamoDBClient } from "@aws-sdk/client-dynamodb";
-import { DynamoDBDocumentClient, TransactWriteCommand } from "@aws-sdk/lib-dynamodb";
+import {
+  DynamoDBDocumentClient,
+  GetCommand,
+  TransactWriteCommand,
+} from "@aws-sdk/lib-dynamodb";
 
-const endpoint = process.env.DDB_ENDPOINT || process.env.AWS_ENDPOINT_URL_DYNAMODB;
-const ddbClient = new DynamoDBClient({
-  ...(endpoint ? { endpoint } : {}),
-  ...(process.env.AWS_ACCESS_KEY_ID && process.env.AWS_SECRET_ACCESS_KEY
-    ? {
-        credentials: {
-          accessKeyId: process.env.AWS_ACCESS_KEY_ID,
-          secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY,
-        },
-      }
-    : {}),
-});
+const ddbClient = new DynamoDBClient({});
 const ddb = DynamoDBDocumentClient.from(ddbClient);
 
 const STOCK_TABLE = process.env.STOCK_TABLE || "Stock";
@@ -63,6 +56,13 @@ export async function handler(event) {
   };
 
   try {
+    const { Item: request } = await ddb.send(
+      new GetCommand({ TableName: REQUESTS_TABLE, Key: { requestId } })
+    );
+    if (!request) {
+      return json(409, { error: "Request not found" });
+    }
+
     await ddb.send(
       new TransactWriteCommand({
         TransactItems: [
@@ -71,9 +71,13 @@ export async function handler(event) {
               TableName: STOCK_TABLE,
               Key: { stockId },
               UpdateExpression: "SET available = available - :qty",
-              ConditionExpression: "attribute_exists(stockId) AND available >= :qty",
+              ConditionExpression: "attribute_exists(stockId) AND available >= :qty AND #item = :item",
+              ExpressionAttributeNames: {
+                "#item": "item",
+              },
               ExpressionAttributeValues: {
                 ":qty": numericQty,
+                ":item": request.item,
               },
             },
           },
