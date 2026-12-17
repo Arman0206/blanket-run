@@ -5,18 +5,7 @@ import {
   TransactWriteCommand,
 } from "@aws-sdk/lib-dynamodb";
 
-const endpoint = process.env.DDB_ENDPOINT || process.env.AWS_ENDPOINT_URL_DYNAMODB;
-const ddbClient = new DynamoDBClient({
-  ...(endpoint ? { endpoint } : {}),
-  ...(process.env.AWS_ACCESS_KEY_ID && process.env.AWS_SECRET_ACCESS_KEY
-    ? {
-        credentials: {
-          accessKeyId: process.env.AWS_ACCESS_KEY_ID,
-          secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY,
-        },
-      }
-    : {}),
-});
+const ddbClient = new DynamoDBClient({});
 const ddb = DynamoDBDocumentClient.from(ddbClient);
 
 const STOCK_TABLE = process.env.STOCK_TABLE || "Stock";
