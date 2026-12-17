@@ -4,7 +4,7 @@ Description: Blanket Run API - Claims, Cancellations, Stock, Requests, and AI Ma
 
 Globals:
   Function:
-    Runtime: nodejs20.x
+    Runtime: nodejs22.x
     Architectures:
       - x86_64
     Timeout: 30
@@ -77,8 +77,18 @@ Resources:
 
   CreateRequestFunction:
     Type: AWS::Serverless::Function
+    Metadata:
+      BuildMethod: esbuild
+      BuildProperties:
+        Format: esm
+        Target: es2022
+        EntryPoints: [backend/src/createRequest.mjs]
+        OutExtension: [.js=.mjs]
+        External: ["@aws-sdk/*"]
+        Banner:
+          - js=import { createRequire } from 'module'; const require = createRequire(import.meta.url);
     Properties:
-      CodeUri: src/
+      CodeUri: ../
       Handler: createRequest.handler
       Timeout: 30
       Policies:
@@ -101,8 +111,18 @@ Resources:
 
   MatchRequestFunction:
     Type: AWS::Serverless::Function
+    Metadata:
+      BuildMethod: esbuild
+      BuildProperties:
+        Format: esm
+        Target: es2022
+        EntryPoints: [backend/src/matchRequest.mjs]
+        OutExtension: [.js=.mjs]
+        External: ["@aws-sdk/*"]
+        Banner:
+          - js=import { createRequire } from 'module'; const require = createRequire(import.meta.url);
     Properties:
-      CodeUri: src/
+      CodeUri: ../
       Handler: matchRequest.handler
       Timeout: 30
       Policies:
