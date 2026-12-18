@@ -27,4 +27,4 @@ Code checks the agent's suggestion. Claims use DynamoDB transactions, so stock c
 - Frontend: set `VITE_API_BASE_URL`, then `cd frontend && npm install && npm run dev`
 
 ## Status
-Claim and cancel tested locally. AWS deployment and Bedrock testing pending.
+Claim and cancel tested locally. AWS amplify deployment and Bedrock testing pending.
